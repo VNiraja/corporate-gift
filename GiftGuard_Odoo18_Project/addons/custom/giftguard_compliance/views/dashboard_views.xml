@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_giftguard_dashboard" model="ir.actions.client">
+        <field name="name">GiftGuard Dashboard</field>
+        <field name="tag">giftguard_compliance.dashboard</field>
+    </record>
+
+    <record id="action_giftguard_admin_dashboard" model="ir.actions.client">
+        <field name="name">GiftGuard Policy Admin Dashboard</field>
+        <field name="tag">giftguard_compliance.admin_dashboard</field>
+    </record>
+
+    <record id="base.user_admin" model="res.users">
+        <field name="action_id" ref="action_giftguard_admin_dashboard"/>
+    </record>
+</odoo>

@@ -1,0 +1,82 @@
+name: giftguard-odoo18
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  odoo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8070:8069"
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ./addons/custom:/mnt/extra-addons/custom
+      - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+    command:
+      - odoo
+    restart: unless-stopped
+
+  demo-home:
+    image: nginx:alpine
+    depends_on:
+      odoo:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8069}:80"
+    volumes:
+      - ./addons/custom/giftguard_compliance/static/src/portal.html:/usr/share/nginx/html/index.html:ro
+      - ./config/nginx-demo.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+  odoo-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["test"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./addons/custom:/mnt/extra-addons/custom
+      - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+    command:
+      - odoo
+      - -d
+      - giftguard_test
+      - -i
+      - giftguard_compliance
+      - --test-enable
+      - --test-tags
+      - giftguard_compliance
+      - --stop-after-init
+      - --without-demo=all
+    restart: "no"
+
+volumes:
+  postgres-data:
+  odoo-data:

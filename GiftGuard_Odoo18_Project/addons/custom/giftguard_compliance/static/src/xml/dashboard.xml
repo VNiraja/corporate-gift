@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="giftguard_compliance.GiftGuardDashboard">
+        <div class="o_action o_giftguard_dashboard p-4">
+            <div class="o_giftguard_hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <div class="o_giftguard_eyebrow">CORPORATE GIFT COMPLIANCE</div>
+                    <h1 t-if="state.isManager" class="mb-1">GiftGuard policy administration</h1>
+                    <h1 t-else="" class="mb-1">GiftGuard gift prediction</h1>
+                    <p t-if="state.isManager" class="text-muted mb-0">
+                        Receive recipient policy documents, review extracted rules, and verify approved policies.
+                    </p>
+                    <p t-else="" class="text-muted mb-0">
+                        Submit a gift request and evaluate it against the active verified recipient policy.
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-secondary" type="button" t-on-click="loadDashboard">
+                        Refresh
+                    </button>
+                    <button t-if="!state.isManager" class="btn btn-primary o_giftguard_primary" type="button"
+                            t-on-click="focusDemo">
+                        <i class="fa fa-play me-2"/>Run a policy check
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="state.loading">
+                <div class="o_giftguard_loading">Loading GiftGuard activity...</div>
+            </t>
+            <t t-else="">
+                <div class="o_giftguard_metrics row g-3 mb-4">
+                    <t t-foreach="statuses" t-as="status" t-key="status.key">
+                        <div class="col-6 col-xl">
+                            <button class="o_giftguard_metric btn btn-light w-100 text-start p-3"
+                                    type="button" t-on-click="() => this.openRequests(status.key)">
+                                <span class="o_giftguard_metric_label" t-esc="status.label"/>
+                                <strong class="o_giftguard_metric_value"
+                                        t-esc="state.metrics[status.key] || 0"/>
+                            </button>
+                        </div>
+                    </t>
+                </div>
+
+                <t t-if="state.isManager">
+                    <section class="o_giftguard_intake card mb-4">
+                        <div class="card-header">
+                            <div class="o_giftguard_eyebrow">ADMIN · RECEIVER POLICY INTAKE</div>
+                            <h2 class="h4 mb-1">Upload a policy document</h2>
+                            <p class="text-muted mb-0">
+                                Extract candidate rules from a searchable PDF or text file, then review them before the policy is verified.
+                            </p>
+                        </div>
+                        <div class="card-body">
+                            <t t-if="state.organisations.length">
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label" for="gg_policy_org">Receiver organisation</label>
+                                        <select id="gg_policy_org" class="form-select"
+                                                t-model="state.policyIntake.organisationId">
+                                            <option value="">Choose an organisation</option>
+                                            <option t-foreach="state.organisations" t-as="org"
+                                                    t-key="org.id" t-att-value="org.id"
+                                                    t-esc="org.name"/>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label" for="gg_policy_name">Policy name</label>
+                                        <input id="gg_policy_name" class="form-control"
+                                               t-model="state.policyIntake.name"/>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label" for="gg_policy_owner">Policy owner</label>
+                                        <input id="gg_policy_owner" class="form-control"
+                                               t-model="state.policyIntake.ownerName"/>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label" for="gg_policy_review_date">Review by</label>
+                                        <input id="gg_policy_review_date" class="form-control" type="date"
+                                               t-model="state.policyIntake.reviewDate"/>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="gg_policy_file">Policy document (PDF or TXT, up to 5 MB)</label>
+                                        <input id="gg_policy_file" class="form-control" type="file"
+                                               accept=".pdf,.txt,application/pdf,text/plain"
+                                               t-on-change="onPolicyFileChange"/>
+                                        <div t-if="state.policyIntake.filename" class="form-text">
+                                            Selected: <t t-esc="state.policyIntake.filename"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+                                    <button class="btn btn-primary o_giftguard_primary" type="button"
+                                            t-on-click="receivePolicyDocument"
+                                            t-att-disabled="state.policyIntake.busy">
+                                        <i class="fa fa-file-text-o me-2"/>
+                                        <t t-if="state.policyIntake.busy">Reading document...</t>
+                                        <t t-else="">Extract draft rules</t>
+                                    </button>
+                                    <span class="small text-muted">
+                                        Supported: selectable PDF text and UTF-8 TXT; scanned PDFs need OCR first.
+                                    </span>
+                                </div>
+                                <div t-if="state.policyIntake.result" class="o_giftguard_intake_result mt-3">
+                                    <div>
+                                        <strong t-esc="state.policyIntake.result.candidate_rule_count"/>
+                                        candidate rule(s) found.
+                                        <span t-esc="state.policyIntake.result.summary"/>
+                                    </div>
+                                    <button class="btn btn-outline-primary mt-2" type="button"
+                                            t-on-click="() => this.openPolicy(state.policyIntake.result.policy_id)">
+                                        Review extracted rules and source text
+                                    </button>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <p class="mb-2">Add the receiver organisation before importing its policy.</p>
+                                <button class="btn btn-outline-primary" type="button"
+                                        t-on-click="() => this.openAction('giftguard_compliance.action_giftguard_organisation')">
+                                    Add receiver organisation
+                                </button>
+                            </t>
+                            <p class="o_giftguard_intake_note small text-muted mt-3 mb-0">
+                                Extraction is a draft aid, not an automatic compliance decision. Confirm every candidate against the original policy, then verify the policy to activate it.
+                            </p>
+                        </div>
+                    </section>
+                </t>
+
+                <t t-if="!state.isManager">
+                <section class="o_giftguard_process card mb-4" t-ref="demoPanel">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="o_giftguard_eyebrow">END-TO-END DEMO</div>
+                            <h2 class="h4 mb-0">Run the gifting compliance process</h2>
+                        </div>
+                        <span class="o_giftguard_demo_badge">Live rules | Saved audit record</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="o_giftguard_steps mb-4">
+                            <div class="o_giftguard_step is-ready">
+                                <span>01</span><div><strong>Policy</strong><small>Verified recipient rules</small></div>
+                            </div>
+                            <div class="o_giftguard_step is-ready">
+                                <span>02</span><div><strong>Gift request</strong><small>Amount and context</small></div>
+                            </div>
+                            <div class="o_giftguard_step is-ready">
+                                <span>03</span><div><strong>Decision</strong><small>Reason and policy version</small></div>
+                            </div>
+                            <div class="o_giftguard_step is-review">
+                                <span>04</span><div><strong>Human review</strong><small>Approve or reject exceptions</small></div>
+                            </div>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-12 col-xl-4">
+                                <div class="o_giftguard_policy_card h-100">
+                                    <div class="o_giftguard_policy_icon"><i class="fa fa-shield"/></div>
+                                    <div class="o_giftguard_eyebrow mt-3">STEP 1 - POLICY SOURCE</div>
+                                    <h3 class="h5">Recipient policy readiness</h3>
+                                    <p class="text-muted">
+                                        The evaluator uses the latest verified policy that is currently in date.
+                                        Managers maintain the policy and its active rules.
+                                    </p>
+                                    <ol class="o_giftguard_policy_steps">
+                                        <li>Add the recipient organisation.</li>
+                                        <li>Create a draft policy and add active rules.</li>
+                                        <li>Verify it while its effective dates are current.</li>
+                                    </ol>
+                                    <div class="o_giftguard_readiness">
+                                        <div><strong t-esc="state.metrics.activeOrganisations || 0"/>
+                                            <span>active organisations</span></div>
+                                        <div><strong t-esc="state.metrics.verifiedPolicies || 0"/>
+                                            <span>verified policies</span></div>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2 mt-3">
+                                        <button class="btn btn-outline-primary" type="button"
+                                                t-on-click="() => this.openAction('giftguard_compliance.action_giftguard_organisation')">
+                                            Organisations
+                                        </button>
+                                        <button class="btn btn-outline-primary" type="button"
+                                                t-on-click="() => this.openAction('giftguard_compliance.action_giftguard_policy')">
+                                            Policies &amp; rules
+                                        </button>
+                                    </div>
+                                    <button class="btn btn-sm btn-light mt-3" type="button"
+                                            t-on-click="createDemoSetup"
+                                            t-att-disabled="state.demoBusy">
+                                        <i class="fa fa-magic me-1"/>Prepare sample recipient and policy
+                                    </button>
+                                    <div class="form-text mt-2">
+                                        Manager access is required. The seeded policy is for demonstration only, not real gift approvals.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-xl-8">
+                                <div class="o_giftguard_request_card">
+                                    <div class="o_giftguard_eyebrow">STEP 2 - REQUEST AND EVALUATE</div>
+                                    <h3 class="h5">What gift would you like to send?</h3>
+                                    <p class="text-muted small">
+                                        This demo creates a regular GiftGuard request and runs the real server-side policy rules.
+                                    </p>
+
+                                    <t t-if="state.organisations.length">
+                                        <div class="row g-3">
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="gg_demo_org">Recipient organisation</label>
+                                                <select id="gg_demo_org" class="form-select"
+                                                        t-model="state.demo.organisationId">
+                                                    <option value="">Choose an organisation</option>
+                                                    <option t-foreach="state.organisations" t-as="org"
+                                                            t-key="org.id" t-att-value="org.id"
+                                                            t-esc="org.name"/>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="gg_demo_recipient">Recipient reference</label>
+                                                <input id="gg_demo_recipient" class="form-control"
+                                                       t-model="state.demo.recipientRef"/>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="gg_demo_description">Gift description</label>
+                                                <input id="gg_demo_description" class="form-control"
+                                                       t-model="state.demo.giftDescription"/>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="gg_demo_category">Category</label>
+                                                <input id="gg_demo_category" class="form-control"
+                                                       t-model="state.demo.category"/>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="gg_demo_amount">Gift value</label>
+                                                <input id="gg_demo_amount" class="form-control" type="number"
+                                                       min="0" step="0.01" t-model="state.demo.amount"/>
+                                                <div class="form-text">Uses your Odoo company currency.</div>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="gg_demo_stage">Deal stage (optional)</label>
+                                                <input id="gg_demo_stage" class="form-control"
+                                                       placeholder="For example: negotiation"
+                                                       t-model="state.demo.dealStage"/>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                            <span class="small text-muted me-1">Try a sample:</span>
+                                            <button class="btn btn-sm btn-light" type="button"
+                                                    t-on-click="() => this.useSample('standard')">Standard gift</button>
+                                            <button class="btn btn-sm btn-light" type="button"
+                                                    t-on-click="() => this.useSample('highValue')">High value</button>
+                                            <button class="btn btn-sm btn-light" type="button"
+                                                    t-on-click="() => this.useSample('negotiation')">During negotiation</button>
+                                            <button class="btn btn-primary o_giftguard_primary ms-md-auto"
+                                                    type="button" t-on-click="runDemo"
+                                                    t-att-disabled="state.demoBusy">
+                                                <i class="fa fa-check me-2"/>
+                                                <t t-if="state.demoBusy">Checking…</t>
+                                                <t t-else="">Check policy</t>
+                                            </button>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="o_giftguard_empty_state">
+                                            <i class="fa fa-building-o"/>
+                                            <strong>Add a recipient organisation to start the demo.</strong>
+                                            <button class="btn btn-primary o_giftguard_primary" type="button"
+                                                    t-on-click="() => this.openAction('giftguard_compliance.action_giftguard_organisation')">
+                                                Add an organisation
+                                            </button>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <t t-if="state.demoResult">
+                            <div t-attf-class="o_giftguard_result mt-4 o_status_{{state.demoResult.status}}">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                                    <div class="d-flex align-items-start gap-3">
+                                        <div class="o_giftguard_result_icon">
+                                            <i t-if="state.demoResult.status === 'approved'" class="fa fa-check"/>
+                                            <i t-elif="state.demoResult.status === 'blocked'" class="fa fa-ban"/>
+                                            <i t-else="" class="fa fa-user"/>
+                                        </div>
+                                        <div>
+                                            <div class="o_giftguard_eyebrow">STEP 3 - POLICY DECISION</div>
+                                            <h3 class="h4 mb-1" t-esc="state.demoResult.statusLabel"/>
+                                            <p class="mb-0" t-esc="state.demoResult.decision_reason"/>
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-secondary" type="button"
+                                            t-on-click="() => this.openRequest(state.demoResult.id)">
+                                        Open audit record
+                                    </button>
+                                </div>
+                                <div class="o_giftguard_audit_line mt-3">
+                                    <span><strong>Request</strong> <t t-esc="state.demoResult.name"/></span>
+                                    <span><strong>Organisation</strong> <t t-esc="state.demoResult.organisationName"/></span>
+                                    <span><strong>Gift</strong> <t t-esc="state.demoResult.gift_description"/></span>
+                                    <span><strong>Amount</strong> <t t-esc="state.demoResult.amount"/>
+                                        <t t-if="state.demoResult.currency_id">
+                                            <t t-esc="state.demoResult.currency_id[1]"/>
+                                        </t>
+                                    </span>
+                                    <span><strong>Policy</strong> <t t-esc="state.demoResult.policyName"/></span>
+                                    <span t-if="state.demoResult.policy_version">
+                                        <strong>Version</strong> <t t-esc="state.demoResult.policy_version"/>
+                                    </span>
+                                </div>
+                                <div t-if="state.demoResult.reviewer_note" class="o_giftguard_reviewer_note mt-3">
+                                    <strong>Reviewer note:</strong>
+                                    <span t-esc="state.demoResult.reviewer_note"/>
+                                </div>
+
+                                <t t-if="state.demoResult.status === 'review_required'">
+                                    <div class="o_giftguard_review mt-4">
+                                    <div class="o_giftguard_eyebrow">STEP 4 - HUMAN REVIEW</div>
+                                        <label class="form-label" for="gg_reviewer_note">
+                                            Reviewer note is required to approve or reject
+                                        </label>
+                                        <textarea id="gg_reviewer_note" class="form-control" rows="2"
+                                                  t-model="state.demoNote"
+                                                  placeholder="Record the reason for your decision"/>
+                                        <div class="d-flex flex-wrap gap-2 mt-2">
+                                            <button class="btn btn-success" type="button"
+                                                    t-on-click="() => this.resolveDemoReview('action_approve_review')"
+                                                    t-att-disabled="state.demoBusy || !state.demoNote.trim()">
+                                                Approve with note
+                                            </button>
+                                            <button class="btn btn-outline-danger" type="button"
+                                                    t-on-click="() => this.resolveDemoReview('action_reject_review')"
+                                                    t-att-disabled="state.demoBusy || !state.demoNote.trim()">
+                                                Reject with note
+                                            </button>
+                                            <span class="form-text align-self-center">
+                                                Reviewer permissions are enforced by Odoo.
+                                            </span>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                        <div class="o_giftguard_demo_notice mt-3">
+                            Demo checks create normal request records. Use a pseudonymous recipient reference.
+                        </div>
+                    </div>
+                </section>
+                </t>
+
+                <section class="card o_giftguard_recent">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="o_giftguard_eyebrow">AUDIT TRAIL</div>
+                            <h2 class="h4 mb-0">Recent gift requests</h2>
+                        </div>
+                        <button class="btn btn-link" type="button" t-on-click="() => this.openRequests()">
+                            View all
+                        </button>
+                    </div>
+                    <t t-if="state.recentRequests.length">
+                        <div class="list-group list-group-flush">
+                            <button t-foreach="state.recentRequests" t-as="request" t-key="request.id"
+                                    class="list-group-item list-group-item-action text-start"
+                                    type="button" t-on-click="() => this.openRequest(request.id)">
+                                <div class="d-flex justify-content-between gap-3">
+                                    <strong t-esc="request.name"/>
+                                    <span t-esc="request.statusLabel"/>
+                                </div>
+                                <div class="text-muted">
+                                    <span t-esc="request.organisationName"/>
+                                    <span> | </span>
+                                    <span t-esc="request.gift_description"/>
+                                </div>
+                            </button>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="card-body text-muted">
+                            No requests yet. Run the demo above to create the first policy check.
+                        </div>
+                    </t>
+                </section>
+                <p class="small text-muted mt-3 mb-0 o_giftguard_disclaimer">
+                    Decisions use the configured verified policy and rules; they are not legal advice or a compliance certification.
+                </p>
+            </t>
+        </div>
+    </t>
+</templates>

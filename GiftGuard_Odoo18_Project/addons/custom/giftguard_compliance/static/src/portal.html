@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GiftGuard | Choose your workspace</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:#29283a;background:radial-gradient(ellipse at 85% 0%,#eee9ff 0,transparent 34rem),#f5f5fa;font:15px/1.5 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+    main{max-width:1100px;min-height:100vh;margin:auto;padding:24px clamp(18px,5vw,64px);display:flex;flex-direction:column}
+    header{display:flex;align-items:center;gap:11px;padding:8px 0 28px;font-weight:760;font-size:18px}.mark{display:grid;width:38px;height:38px;place-items:center;border-radius:13px;color:white;background:linear-gradient(145deg,#8975e2,#5842b3);box-shadow:4px 5px 12px #c9c3e1,-3px -3px 8px #fff}
+    .hero{text-align:center;margin:7vh auto 36px;max-width:700px}.eyebrow{color:#6d57c8;font-size:11px;font-weight:800;letter-spacing:.16em}.hero h1{margin:12px 0;font-size:clamp(38px,6vw,64px);line-height:1.04;letter-spacing:-.055em}.hero p{max-width:560px;margin:0 auto;color:#77798b;font-size:16px}
+    .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:auto 0 30px}.card{display:flex;min-height:330px;flex-direction:column;padding:clamp(24px,4vw,38px);border:1px solid #fff;border-radius:24px;background:linear-gradient(145deg,#fff,#faf9ff);box-shadow:12px 14px 32px #2d2a5214,-8px -8px 24px #fff}.card.client{background:linear-gradient(145deg,#fff,#f4f1ff)}.icon{display:grid;width:54px;height:54px;place-items:center;border-radius:17px;color:#6d57c8;background:#eee9ff;box-shadow:5px 6px 14px #2d2a5212,-4px -4px 12px white;font-size:24px}.card h2{margin:22px 0 8px;font-size:25px;letter-spacing:-.035em}.card p{margin:0 0 20px;color:#77798b}.card ul{padding-left:19px;margin:0 0 24px;color:#5f6274;font-size:13px}.card li+li{margin-top:6px}.cta{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding:13px 17px;border:0;border-radius:999px;color:white;background:linear-gradient(135deg,#7967df,#5b46b9);box-shadow:0 8px 17px #5b46b933;font:inherit;font-weight:700;text-decoration:none;transition:transform .16s ease}.cta:hover{transform:translateY(-2px)}.client .cta{color:#5d4bb5;background:white;border:1px solid #e1dcf5;box-shadow:5px 6px 14px #2d2a520d,-4px -4px 12px white}.use-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 24px}.use-case{padding:18px;border:1px solid #ebe8f6;border-radius:18px;background:#ffffffa8}.use-case strong{display:block;margin-bottom:5px;font-size:14px}.use-case span{color:#77798b;font-size:12px}.foot{margin-top:auto;padding:12px 0;color:#898b99;text-align:center;font-size:12px}
+    @media(max-width:700px){.hero{margin:4vh auto 25px}.choices{grid-template-columns:1fr}.use-cases{grid-template-columns:1fr}.card{min-height:285px}.foot{margin-top:10px}}
+    @media(prefers-reduced-motion:reduce){.cta{transition:none}}
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="mark">G</span><span>GiftGuard</span></header>
+    <section class="hero">
+      <span class="eyebrow">CORPORATE GIFT COMPLIANCE</span>
+      <h1>Welcome to GiftGuard</h1>
+      <p>Choose your workspace to manage recipient policies or try a gift request against sample rules.</p>
+    </section>
+    <section class="choices" aria-label="Choose a GiftGuard workspace">
+      <article class="card admin">
+        <span class="icon" aria-hidden="true">♙</span>
+        <h2>Admin workspace</h2>
+        <p>Sign in to manage receiver organisations, upload policy documents, verify rules, and review gift requests.</p>
+        <ul><li>Policy document intake for managers</li><li>Draft rule extraction and verification</li><li>Decision records and reviewer workflow</li></ul>
+        <a class="cta" href="/giftguard_compliance/static/src/admin-login.html">Continue as Admin <span>→</span></a>
+      </article>
+      <article class="card client">
+        <span class="icon" aria-hidden="true">✦</span>
+        <h2>Client workspace</h2>
+        <p>Sign in to submit gift requests and view policy decisions for your organisation.</p>
+        <ul><li>Authenticated client access</li><li>Submit gifts for evaluation</li><li>Follow approval and review outcomes</li></ul>
+        <a class="cta" href="/giftguard_compliance/static/src/client-login.html">Continue as Client <span>→</span></a>
+      </article>
+    </section>
+    <section class="use-cases" aria-label="GiftGuard use cases">
+      <article class="use-case"><strong>Corporate gifting</strong><span>Check employee, customer, partner and government-official gift requests before sending.</span></article>
+      <article class="use-case"><strong>Ecommerce &amp; inventory</strong><span>Control approved gift products, value thresholds, stock reservations and fulfilment handoff.</span></article>
+      <article class="use-case"><strong>Gift shops &amp; partners</strong><span>Standardise policy decisions across catalogues, stores and external gifting fulfilment providers.</span></article>
+    </section>
+    <footer class="foot">Both workspaces require an Odoo internal account. <a href="/giftguard_compliance/static/src/demo.html">Try the sample demo without signing in</a>.</footer>
+  </main>
+</body>
+</html>

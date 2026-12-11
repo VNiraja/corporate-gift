@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_giftguard_registration_request_list" model="ir.ui.view">
+            <field name="name">giftguard.registration.request.list</field>
+            <field name="model">giftguard.registration.request</field>
+            <field name="arch" type="xml">
+                <list string="Admin Registration Requests">
+                    <field name="name"/>
+                    <field name="applicant_name"/>
+                    <field name="email"/>
+                    <field name="login"/>
+                    <field name="state"/>
+                    <field name="reviewed_by"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_giftguard_registration_request_form" model="ir.ui.view">
+            <field name="name">giftguard.registration.request.form</field>
+            <field name="model">giftguard.registration.request</field>
+            <field name="arch" type="xml">
+                <form string="Admin Registration Request">
+                    <header>
+                        <button name="action_approve" type="object" string="Approve"
+                                class="btn-primary" invisible="state != 'pending'"/>
+                        <button name="action_reject" type="object" string="Reject"
+                                invisible="state != 'pending'"/>
+                        <field name="state" widget="statusbar" readonly="1"/>
+                    </header>
+                    <sheet>
+                        <group>
+                            <field name="name"/>
+                            <field name="applicant_name"/>
+                            <field name="email"/>
+                            <field name="login"/>
+                            <field name="user_id"/>
+                            <field name="reviewed_by"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_giftguard_registration_request" model="ir.actions.act_window">
+            <field name="name">Admin Registration Requests</field>
+            <field name="res_model">giftguard.registration.request</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('state', '=', 'pending')]</field>
+        </record>
+    </data>
+</odoo>

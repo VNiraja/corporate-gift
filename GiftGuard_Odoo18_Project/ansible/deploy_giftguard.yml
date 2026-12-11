@@ -1,0 +1,57 @@
+---
+- name: Install or update GiftGuard in the existing Odoo instance
+  hosts: odoo
+  become: true
+  vars:
+    giftguard_source: "{{ playbook_dir }}/../addons/custom/giftguard_compliance"
+    odoo_addons_dir: /opt/odoo/custom-addons
+    odoo_service_name: odoo
+    odoo_cli: /usr/bin/odoo
+    odoo_config: /etc/odoo/odoo.conf
+    odoo_database: giftguard
+    odoo_system_user: odoo
+  tasks:
+    - name: Create the custom add-ons directory
+      ansible.builtin.file:
+        path: "{{ odoo_addons_dir }}"
+        state: directory
+        owner: "{{ odoo_system_user }}"
+        group: "{{ odoo_system_user }}"
+        mode: "0755"
+
+    - name: Copy GiftGuard into the existing Odoo add-ons path
+      ansible.builtin.copy:
+        src: "{{ giftguard_source }}/"
+        dest: "{{ odoo_addons_dir }}/giftguard_compliance/"
+        owner: "{{ odoo_system_user }}"
+        group: "{{ odoo_system_user }}"
+        mode: preserve
+
+    - name: Update GiftGuard while ensuring Odoo is restarted
+      block:
+        - name: Stop Odoo while its module registry is updated
+          ansible.builtin.service:
+            name: "{{ odoo_service_name }}"
+            state: stopped
+
+        - name: Install or upgrade the GiftGuard module
+          ansible.builtin.command:
+            argv:
+              - "{{ odoo_cli }}"
+              - -c
+              - "{{ odoo_config }}"
+              - -d
+              - "{{ odoo_database }}"
+              - -i
+              - giftguard_compliance
+              - -u
+              - giftguard_compliance
+              - --stop-after-init
+              - --without-demo=all
+          become_user: "{{ odoo_system_user }}"
+          changed_when: true
+      always:
+        - name: Start the existing Odoo service
+          ansible.builtin.service:
+            name: "{{ odoo_service_name }}"
+            state: started
